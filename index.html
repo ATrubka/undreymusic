@@ -80,7 +80,10 @@
 
 			<!-- Tracks -->
 			<article id="tracks">
-				<h2 class="major">Tracks</h2>
+				<div class="tracks-heading">
+					<h2 class="major">Tracks</h2>
+					<button type="button" id="tracks-order" aria-controls="tracks-list">Newest first</button>
+				</div>
 				<div id="tracks-list"></div>
 			</article>
 
@@ -188,26 +191,53 @@
 			.then(response => response.json())
 			.then(tracks => {
 				const container = document.getElementById('tracks-list');
-				container.innerHTML = tracks.map((track, i) => {
+				const order = document.getElementById('tracks-order');
+				const dateFormat = new Intl.DateTimeFormat('en-US', {
+					month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+				});
+				const platforms = [
+					['soundcloud', 'SoundCloud', 'soundcloud'],
+					['spotify', 'Spotify', 'spotify'],
+					['apple_music', 'Apple Music', 'apple'],
+					['youtube', 'YouTube', 'youtube'],
+					['facebook', 'Facebook', 'facebook-f'],
+					['instagram', 'Instagram', 'instagram'],
+					['bandcamp', 'Bandcamp', 'bandcamp']
+				];
+
+				tracks.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || ''));
+				container.innerHTML = tracks.map(track => {
+					const links = platforms.filter(([key]) => track[key]).map(([key, name, icon]) => `
+						<li><a href="${track[key]}" class="icon brands fa-${icon}" target="_blank"
+							rel="noopener noreferrer" title="${name}" aria-label="${track.title} on ${name}"></a></li>
+					`).join('');
+
 					return `
-					${i > 0 ? '<hr>' : ''}
 					<div class="track">
-						<h3>${track.title}</h3>
-						<p>${track.description}</p>
-						<span class="image main no-overlay"><img src="${track.image}" alt="${track.title}" /></span>
-						${track.release_date ? `<p><strong>Released:</strong> ${track.release_date}</p>` : ''}
-						<ul class="icons">
-							${track.soundcloud ? `<li><a href="${track.soundcloud}" class="icon brands fa-soundcloud" target="_blank" rel="noopener noreferrer"><span class="label">SoundCloud</span></a></li>` : ''}
-							${track.spotify ? `<li><a href="${track.spotify}" class="icon brands fa-spotify" target="_blank" rel="noopener noreferrer"><span class="label">Spotify</span></a></li>` : ''}
-							${track.apple_music ? `<li><a href="${track.apple_music}" class="icon brands fa-apple" target="_blank" rel="noopener noreferrer"><span class="label">Apple Music</span></a></li>` : ''}
-							${track.youtube ? `<li><a href="${track.youtube}" class="icon brands fa-youtube" target="_blank" rel="noopener noreferrer"><span class="label">YouTube</span></a></li>` : ''}
-							${track.facebook ? `<li><a href="${track.facebook}" class="icon brands fa-facebook-f" target="_blank" rel="noopener noreferrer"><span class="label">Facebook</span></a></li>` : ''}
-							${track.instagram ? `<li><a href="${track.instagram}" class="icon brands fa-instagram" target="_blank" rel="noopener noreferrer"><span class="label">Instagram</span></a></li>` : ''}
-							${track.bandcamp ? `<li><a href="${track.bandcamp}" class="icon brands fa-bandcamp" target="_blank" rel="noopener noreferrer"><span class="label">Bandcamp</span></a></li>` : ''}
-						</ul>
+						<img src="${track.image}" alt="" loading="lazy" width="1024" height="1024" />
+						<div class="track-info">
+							<h3>${track.title}</h3>
+							${track.release_date ? `<time datetime="${track.release_date}">${dateFormat.format(new Date(track.release_date))}</time>` : ''}
+						</div>
+						<button type="button" aria-expanded="false" aria-label="Details for ${track.title}"></button>
+						${track.description ? `<p>${track.description}</p>` : ''}
+						<ul class="icons">${links}</ul>
 					</div>
 				`;
 				}).join('');
+
+				container.addEventListener('click', event => {
+					const button = event.target.closest('button');
+					if (!button) return;
+					const expanded = button.parentElement.classList.toggle('expanded');
+					button.setAttribute('aria-expanded', expanded);
+				});
+
+				order.addEventListener('click', () => {
+					const oldestFirst = order.classList.toggle('oldest-first');
+					order.textContent = oldestFirst ? 'Oldest first' : 'Newest first';
+					container.append(...Array.from(container.children).reverse());
+				});
 			});
 	</script>
 
